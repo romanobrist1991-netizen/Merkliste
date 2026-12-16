@@ -22,6 +22,7 @@ import java.time.ZoneId;
 /** Ein einziger Wecker für das nächste Ereignis: eine Erinnerung oder der neue Tag. */
 final class Reminders {
     private static final String CHANNEL = "aufgaben";
+    private static final long DAYS_30 = 30 * 24 * 3600_000L;
     private static final long HOURS_12 = 12 * 3600_000L;
 
     private Reminders() {}
@@ -37,7 +38,7 @@ final class Reminders {
             } else {
                 String rem = t.optString("rem"), due = t.optString("due"), time = t.optString("time");
                 if (rem.isEmpty() || due.isEmpty()) return -1;
-                if (t.optString("rep").isEmpty() && Store.ticked(t, today)) return -1;
+                if (t.optString("rep").isEmpty() && !t.optString("done").isEmpty()) return -1;
                 when = LocalDate.parse(due).atTime(time.isEmpty() ? LocalTime.of(9, 0) : LocalTime.parse(time)).minusMinutes(Long.parseLong(rem));
             }
             return when.atZone(ZoneId.systemDefault()).toInstant().toEpochMilli();
@@ -55,6 +56,12 @@ final class Reminders {
         String today = LocalDate.now().toString();
         long next = LocalDate.now().plusDays(1).atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli() + 1000;
         for (JSONObject t : Store.all(c)) {
+            long doneAt = t.optLong("doneAt");
+            if (doneAt > 0 && Store.fresh(t, now)) next = Math.min(next, Math.max(now, doneAt) + Store.KEEP + 500); // dann verschwindet sie aus dem Widget
+            if (doneAt > 0 && now - doneAt > DAYS_30 && t.optString("rep").isEmpty() && !t.optString("done").isEmpty()) {
+                Store.remove(c, t.optString("id"));
+                continue;
+            }
             long at = at(t, today);
             if (at < 0) continue;
             if (at > now) next = Math.min(next, at);

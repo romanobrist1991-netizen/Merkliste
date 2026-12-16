@@ -110,7 +110,8 @@ label.chk{display:flex;align-items:center;gap:12px;min-height:44px;font-size:16p
 </div></form></dialog>
 
 <dialog id="dM" aria-labelledby="dMh"><div class="hd"><h2 id="dMh">Mehr</h2><button type="button" data-close>Schliessen</button></div>
-<div class="in"><button class="alt" id="mW">Widget auf den Startbildschirm</button><button class="alt" id="mP">Kopierte Einträge einfügen</button><button class="alt" id="mE">Sicherung speichern</button><button class="alt" id="mI">Sicherung laden</button><p style="font-size:14px;color:var(--soft)">Deine Daten liegen nur auf diesem Handy. Speichere ab und zu eine Sicherung.</p><p id="ver" style="font-size:14px;color:var(--soft)"></p></div></dialog>
+<div class="in"><button class="alt" id="mD">Erledigte Aufgaben</button><button class="alt" id="mW">Widget auf den Startbildschirm</button><button class="alt" id="mP">Kopierte Einträge einfügen</button><button class="alt" id="mE">Sicherung speichern</button><button class="alt" id="mI">Sicherung laden</button><p style="font-size:14px;color:var(--soft)">Deine Daten liegen nur auf diesem Handy. Speichere ab und zu eine Sicherung.</p><p id="ver" style="font-size:14px;color:var(--soft)"></p></div></dialog>
+<dialog id="dD" aria-labelledby="dDh"><div class="hd"><h2 id="dDh">Erledigt</h2><button type="button" data-close>Schliessen</button></div><div id="old" style="padding:4px 0 28px;min-height:40vh"></div></dialog>
 <div id="toast" role="status" hidden><span></span><button>Rückgängig</button></div>
 
 <script>
@@ -136,12 +137,14 @@ const nextAfter=(start,r,after,days)=>{
   let s=occ(start,r,n);while(s<=after)s=occ(start,r,++n);
   return s;
 };
-const ticked=(t,T)=>t.rep?t.last===T&&!!t.prev:!!t.done;
-const tickOf=(t,T)=>{
-  if(!t.rep)return t.done?{...t,done:'',doneAt:0}:{...t,done:T,doneAt:Date.now()};
-  if(ticked(t,T))return {...t,due:t.prev.due,last:t.prev.last,steps:t.prev.steps,prev:null};
+/* Erledigtes bleibt 5 Minuten sichtbar, danach zählt eine wiederkehrende Aufgabe wieder als offen */
+const KEEP=3e5,fresh=(t,n=Date.now())=>n-(t.doneAt||0)<KEEP;
+const ticked=(t,T,n=Date.now())=>t.rep?t.last===T&&!!t.prev&&fresh(t,n):!!t.done;
+const tickOf=(t,T,n=Date.now())=>{
+  if(!t.rep)return t.done?{...t,done:'',doneAt:0}:{...t,done:T,doneAt:n};
+  if(ticked(t,T,n))return {...t,doneAt:0,due:t.prev.due,last:t.prev.last,steps:t.prev.steps,prev:null};
   const steps=t.steps||[],due=t.due||T;
-  return {...t,prev:{due,last:t.last||'',steps},due:nextAfter(t.start||due,t.rep,due>T?due:T,t.days),last:T,steps:steps.map(s=>({...s,d:false}))};
+  return {...t,prev:{due,last:t.last||'',steps},due:nextAfter(t.start||due,t.rep,due>T?due:T,t.days),last:T,doneAt:n,steps:steps.map(s=>({...s,d:false}))};
 };
 </script>
 <script>
@@ -159,7 +162,7 @@ const nice=s=>dt(s).toLocaleDateString('de-CH',{weekday:'short',day:'numeric',mo
 const dayT=s=>{const g=gap(now(),s);return g===0?'Heute':g===1?'Morgen':g>1&&g<7?dt(s).toLocaleDateString('de-CH',{weekday:'long'}):nice(s)};
 const chf=n=>'CHF '+n.toLocaleString('de-CH',{minimumFractionDigits:2,maximumFractionDigits:2});
 $('#sc').innerHTML=CATS.map(c=>`<option>${esc(c)}</option>`).join('');
-let pick='',sun=null,items=new Map(),tab='t',openDone=false,edit=null,days=new Set();
+let pick='',sun=null,items=new Map(),tab='t',waits=false,edit=null,days=new Set();
 const list=k=>[...items.values()].filter(x=>x.kind===k);
 const load=()=>{try{items=new Map(JSON.parse(N.load()).map(x=>[x.id,x]))}catch{items=new Map()}render()};
 const put=x=>{items.set(x.id,x);N.save(x.id,JSON.stringify(x));render()};
@@ -183,15 +186,15 @@ const upd=()=>N.newest()?'<div class="upd"><span>Neue Version</span><button id="
 const MORE='<button id="more" aria-label="Mehr"><svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><g fill="#fdf4dd"><circle cx="4" cy="11" r="2"/><circle cx="11" cy="11" r="2"/><circle cx="18" cy="11" r="2"/></g></svg></button>';
 const drawTasks=()=>{
   const T=now(),all=list('task').sort(cmp),ok=t=>ticked(t,T);
-  const today=all.filter(t=>!ok(t)&&t.due&&t.due<=T),fin=all.filter(t=>ok(t)&&(t.rep||t.done===T)),soon=all.filter(t=>!ok(t)&&t.due>T),free=all.filter(t=>!ok(t)&&!t.due),old=all.filter(t=>!t.rep&&t.done&&t.done<T).sort((a,b)=>b.doneAt-a.doneAt);
+  const today=all.filter(t=>!ok(t)&&t.due&&t.due<=T),fin=all.filter(t=>ok(t)&&fresh(t)),did=all.filter(t=>t.rep?t.last===T:t.done===T).length,soon=all.filter(t=>!ok(t)&&t.due>T),free=all.filter(t=>!ok(t)&&!t.due);
   const quit=list('sub').filter(s=>!s.off&&s.quit&&s.quit>=T&&gap(T,s.quit)<=30).sort((a,b)=>a.quit.localeCompare(b.quit));
   const sec=(n,h,c='')=>h?`<section class="sec"><h2>${n}</h2><ul class="list ${c}">${h}</ul></section>`:'';
-  const p=today.length+fin.length?fin.length/(today.length+fin.length):1;
+  const p=today.length+did?did/(today.length+did):1;waits=fin.length>0;
   return `${SCENE}<header class="hero"><div class="top"><div><h1>Heute</h1><p>${esc(dt(T).toLocaleDateString('de-CH',{weekday:'long',day:'numeric',month:'long'}))}</p></div>${MORE}</div></header>${upd()}`
-  +(today.length+fin.length?`<ul class="list">${today.map(t=>row(t)).join('')}${fin.map(t=>row(t)).join('')}</ul>`:'<p class="free q">Heute hast du frei</p>')
+  +(today.length+fin.length?`<ul class="list">${today.map(t=>row(t)).join('')}${fin.map(t=>row(t)).join('')}</ul>`:`<p class="free q">${did?'Alles erledigt':'Heute hast du frei'}</p>`)
   +sec('Kündigungsfristen',quit.map(s=>`<li>${cost(s,`<small class="late">Kündigen bis ${esc(nice(s.quit))}</small>`,'')}</li>`).join(''))
   +sec('Demnächst',soon.map(t=>row(t,dayT(t.due))).join(''),'soon')+sec('Ohne Datum',free.map(t=>row(t)).join(''))
-  +(old.length?`<details id="dn" ${openDone?'open':''}><summary>Früher erledigt</summary><ul class="list">${old.slice(0,100).map(t=>row(t,nice(t.done))).join('')}</ul></details>`:'')+`<i hidden id="sun" data-p="${p}"></i>`;
+  +`<i hidden id="sun" data-p="${p}"></i>`;
 };
 /* Farben in geprüfter Reihenfolge: Nachbarn im Ring bleiben auch bei Farbenblindheit unterscheidbar */
 const CAT={'Wohnen':['#d28e05','<path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/>'],'Streaming':['#e24d8b','<rect x="3" y="5" width="18" height="13" rx="2"/><path d="M10 9l5 2.500-5 2.500zM8 21h8"/>'],'Musik':['#0aac23','<path d="M9 18V6l11-2v12"/><circle cx="6.500" cy="18" r="2.500"/><circle cx="17.500" cy="16" r="2.500"/>'],'Software & Games':['#9887ef','<path d="M7 7h10a5 5 0 0 1 4.500 6l-.8 3.500a2.300 2.300 0 0 1-4 .9L15 15H9l-1.700 2.400a2.300 2.300 0 0 1-4-.9L2.500 13A5 5 0 0 1 7 7zM8 9.500v3M6.500 11h3M16 11h.01"/>'],'Versicherung':['#eb6263','<path d="M12 3l8 3v6c0 5-3.500 8-8 9.500C7.500 20 4 17 4 12V6zM12 8.500v6M9 11.500h6"/>'],'Handy & Internet':['#338ced','<rect x="7" y="2.500" width="10" height="19" rx="2.500"/><path d="M11 18h2"/>'],'Mobilität':['#e76624','<path d="M4 16v-4l2-5.500h12l2 5.500v4zM4 12h16"/><circle cx="7.500" cy="17" r="2"/><circle cx="16.500" cy="17" r="2"/>'],'Fitness':['#00a888','<path d="M3 12h18M6 7.500v9M18 7.500v9"/>'],'Sonstiges':['#8a9c9b','<path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="4"/>']};
@@ -231,7 +234,6 @@ const render=()=>{
   $('#add').setAttribute('aria-label',tab==='k'?'Neuer Posten':'Neue Aufgabe');
   const sp=$('#sun');if(sp){const p=sp.dataset.p,set=v=>$('#main').style.setProperty('--p',v);if(sun!==null&&sun!==p){set(sun);$('.scene').getBoundingClientRect();getComputedStyle($('.sun')).transform;requestAnimationFrame(()=>set(p))}else set(p);sun=p}
   document.querySelectorAll('nav [data-tab]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.tab===tab));
-  const dn=$('#dn');if(dn)dn.ontoggle=()=>openDone=dn.open;
   $('#more').onclick=()=>{$('#ver').textContent='Version 1.'+N.version();$('#dM').showModal()};
   if($('#upd'))$('#upd').onclick=()=>N.update();
   if(f&&document.activeElement?.id!==f)document.getElementById(f)?.focus({preventScroll:true});
@@ -292,14 +294,17 @@ $('#main').onclick=e=>{
   else if(b){const x=items.get(b.dataset.edit);x.kind==='sub'?openS(x):openT(x)}
 };
 $('#main').onchange=e=>{const id=e.target.dataset.step;if(!id)return;const t=items.get(id);put({...t,steps:t.steps.map((s,i)=>i===+e.target.dataset.i?{...s,d:e.target.checked}:s)})};
+const drawOld=()=>{const o=list('task').filter(t=>!t.rep&&t.done).sort((a,b)=>b.doneAt-a.doneAt);$('#old').innerHTML=o.length?`<p style="padding:0 22px 14px;font-size:14px;color:var(--soft)">Tippe auf den Haken, um eine Aufgabe zurückzuholen. Nach 30 Tagen werden sie gelöscht.</p><ul class="list">${o.map(t=>row(t,nice(t.done))).join('')}</ul>`:'<p class="free q">Noch nichts erledigt</p>'};
+$('#mD').onclick=()=>{$('#dM').close();drawOld();$('#dD').showModal()};
+$('#old').onclick=e=>{const a=e.target.closest('[data-tick]'),b=e.target.closest('[data-edit]');if(a){put(tickOf(items.get(a.dataset.tick),now()));drawOld()}else if(b){$('#dD').close();openT(items.get(b.dataset.edit))}};
 $('#mW').onclick=()=>{$('#dM').close();N.pinWidget()};$('#mP').onclick=()=>{$('#dM').close();N.paste()};$('#mE').onclick=()=>{$('#dM').close();N.backup()};$('#mI').onclick=()=>{$('#dM').close();N.restore()};
 
 /* Aufrufe aus Android */
 window.reload=load;window.news=render;
 window.say=m=>toast(m);
-window.route=()=>{const i=N.takeIntent();if(!i)return;const [what,id]=i.split('|');$('#dT').close();$('#dS').close();$('#dM').close();tab='t';render();if(what==='new')openT();else if(items.has(id)){const x=items.get(id);x.kind==='sub'?openS(x):openT(x)}};
+window.route=()=>{const i=N.takeIntent();if(!i)return;const [what,id]=i.split('|');$('#dT').close();$('#dS').close();$('#dM').close();$('#dD').close();tab='t';render();if(what==='new')openT();else if(items.has(id)){const x=items.get(id);x.kind==='sub'?openS(x):openT(x)}};
 window.back=()=>{const d=document.querySelector('dialog[open]');if(d){d.close();return true}if(tab!=='t'){tab='t';render();return true}return false};
-let day=now();setInterval(()=>{if(day!==now()){day=now();render()}},30000);
+let day=now();setInterval(()=>{if(day!==now()||waits){day=now();render()}},20000);
 load();route();
 }
 </script>

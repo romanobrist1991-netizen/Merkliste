@@ -105,9 +105,21 @@ final class Store {
         return array.length();
     }
 
-    static boolean ticked(JSONObject t, String today) {
+    /** So lange bleibt Erledigtes sichtbar. */
+    static final long KEEP = 5 * 60_000L;
+
+    static boolean fresh(JSONObject t, long now) {
+        return now - t.optLong("doneAt") < KEEP;
+    }
+
+    static boolean doneToday(JSONObject t, String today) {
+        return today.equals(t.optString(t.optString("rep").isEmpty() ? "done" : "last"));
+    }
+
+    /** Eine wiederkehrende Aufgabe zählt nach 5 Minuten wieder als offen, für ihren nächsten Termin. */
+    static boolean ticked(JSONObject t, String today, long now) {
         if (t.optString("rep").isEmpty()) return !t.optString("done").isEmpty();
-        return today.equals(t.optString("last")) && t.optJSONObject("prev") != null;
+        return today.equals(t.optString("last")) && t.optJSONObject("prev") != null && fresh(t, now);
     }
 
     /** Hakt eine Aufgabe ab oder öffnet sie wieder. Dieselben Regeln wie tickOf in index.html. */
@@ -119,7 +131,8 @@ final class Store {
             t.put("doneAt", done ? 0 : now);
             return;
         }
-        if (ticked(t, today)) {
+        if (ticked(t, today, now)) {
+            t.put("doneAt", 0);
             JSONObject prev = t.getJSONObject("prev");
             t.put("due", prev.optString("due"));
             t.put("last", prev.optString("last"));
@@ -148,6 +161,7 @@ final class Store {
         t.put("prev", prev);
         t.put("due", Dates.nextAfter(start, rep, due.compareTo(today) > 0 ? due : today, days(t)));
         t.put("last", today);
+        t.put("doneAt", now);
         t.put("steps", open);
     }
 
@@ -164,7 +178,7 @@ final class Store {
         try {
             JSONObject t = new JSONObject(json);
             String today = LocalDate.now().toString();
-            if (onlyDone && ticked(t, today)) return;
+            if (onlyDone && doneToday(t, today)) return;
             flip(t, today, System.currentTimeMillis());
             save(c, id, t.toString());
         } catch (JSONException | RuntimeException e) {

@@ -70,11 +70,14 @@ public final class Widget extends AppWidgetProvider {
         if (height <= 0) height = 300;
         String today = LocalDate.now().toString();
         List<JSONObject> open = new ArrayList<>(), done = new ArrayList<>(), soon = new ArrayList<>();
+        long now = System.currentTimeMillis();
+        int finished = 0;
         for (JSONObject t : Store.all(c)) {
             if (!t.optString("kind").equals("task")) continue;
             String due = t.optString("due");
-            if (Store.ticked(t, today)) {
-                if (!t.optString("rep").isEmpty() || today.equals(t.optString("done"))) done.add(t);
+            if (Store.doneToday(t, today)) finished++;
+            if (Store.ticked(t, today, now)) {
+                if (Store.fresh(t, now)) done.add(t);
             } else if (!due.isEmpty() && due.compareTo(today) <= 0) open.add(t);
             else soon.add(t);
         }
@@ -104,7 +107,7 @@ public final class Widget extends AppWidgetProvider {
         for (int i = 0; i < shown; i++) v.addView(R.id.today, row(c, list.get(i), today, i >= open.size()));
         if (cut || list.isEmpty()) {
             RemoteViews note = new RemoteViews(c.getPackageName(), R.layout.row_note);
-            note.setTextViewText(R.id.name, cut ? "Noch mehr in der App" : "Heute hast du frei");
+            note.setTextViewText(R.id.name, cut ? "Noch mehr in der App" : finished > 0 ? "Alles erledigt" : "Heute hast du frei");
             note.setOnClickPendingIntent(R.id.name, open(c, "app", ""));
             v.addView(R.id.today, note);
         }
@@ -114,7 +117,7 @@ public final class Widget extends AppWidgetProvider {
         int cards = shown + (cut || list.isEmpty() ? 1 : 0);
         float top = height - 6 - (below > 0 ? 40 + 30 * below : 0) - 56 * cards + 3;
         float zoom = Math.min(c.getResources().getDisplayMetrics().density, 900f / Math.max(width, height));
-        float progress = list.isEmpty() ? 1 : done.size() / (float) list.size();
+        float progress = open.isEmpty() ? 1 : finished / (float) (open.size() + finished);
         v.setImageViewBitmap(R.id.scene, Scene.draw(Math.round(width * zoom), Math.round(height * zoom), 72 * zoom, top * zoom, progress));
         v.removeAllViews(R.id.soon);
         for (int i = 0; i < below; i++) {
