@@ -1,0 +1,14 @@
+from playwright.sync_api import sync_playwright
+import base64,re
+css=re.search(r"css='''(.*?)'''",open('mock.py').read(),re.S).group(1)+'.b{padding-bottom:8px}.b>b{display:flex;height:36px;align-items:center;padding:0 18px 0 20px}.b u{margin-left:auto;color:#ffc857;font:500 30px/30px Roboto;text-decoration:none}.l{display:flex;height:38px;padding:3px 9px}.l>div{flex:1;margin:0 3px}.z{display:flex;align-items:center;border-radius:18px;background:linear-gradient(#1b3d46f0,#132d34f0);box-shadow:inset 0 0 0 1px #ffffff24;font-weight:700}.z.d{background:#0f252bd9;color:#a5bcba;font-weight:400}.z .r{width:20px;height:20px;margin:0 9px;font-size:12px;line-height:16px}.bar{display:flex;height:46px;margin:0 12px 12px;box-sizing:border-box;padding:3px;border-radius:21px;background:#183640e6;font-weight:700;color:#a5bcba}.bar div{flex:1;display:flex;gap:8px;align-items:center;justify-content:center;border-radius:18px}.bar .on{background:#ffc857;color:#1d1a0c}.w img{position:absolute;width:100%;height:100%}'
+def W(n,w,h,shop,cells):
+    ic='<i class=r></i>';ok='<i class="r o">✓</i>';im=base64.b64encode(open(f'sc{n}.png','rb').read()).decode()
+    T='<svg width=20 height=20 viewBox="0 0 26 26" fill=none stroke=currentColor stroke-width=2.6 stroke-linecap=round stroke-linejoin=round><path d="%s"/></svg>'
+    bar=''.join(f'<div class="{c}">{T%d}{t}</div>' for c,d,t in (('' if shop else 'on','M4 7l2.5 2.5L11 5M4 17l2.5 2.5L11 15M15 8h7M15 18h7','Aufgaben'),('on' if shop else '','M4 10h18l-2 11H6zM8.5 10L12 4M17.5 10L14 4','Einkauf')))
+    body=''.join('<div class=l>'+''.join(f'<div class="z {"d" if x[0]=="*" else ""}">{ok if x[0]=="*" else ic}{x.strip("*")}</div>' for x in r)+'</div>' for r in cells) if shop else ''.join(f'<div class=k>{ic}<span><b>{a}</b><small>{b}</small></span></div>' for a,b in cells)
+    soon='' if shop else '<div class=s><b>Demnächst</b>'+''.join(f'<p><span>{a}</span><em>{b}</em></p>' for a,b in S)+'</div>'
+    return f'<div class=w style="width:{w}px;height:{h}px"><img src="data:image/png;base64,{im}"><div class=c><div class=h><div><b>{"Einkauf" if shop else "Heute"}</b><small>Donnerstag, 17. Dezember</small></div><u>+</u></div><div class=t>{body}</div>{soon}<div class=bar>{bar}</div></div></div>'
+S=[('Raid','Morgen'),('Training','Samstag'),('Raid','Sonntag'),('Abfall','Sonntag')];A=('Abfall','22:00');K=('Wäsche / Küche','')
+b=W(1,313,544,0,[('Wäsche / Küche',''),('Joggen','18:00')])+W(2,313,544,1,[('*Milch',),('Brot',),('6 Eier',),('Poulet',),('Pasta',)])+W(3,313,544,1,[('Milch','Brot'),('6 Eier','*Poulet'),('Pasta','Reis'),('*Butter','Käse'),('Äpfel','Salat'),('Kaffee','WC-Papier')])
+with sync_playwright() as p:
+    g=p.chromium.launch().new_page(viewport={'width':1035,'height':592},device_scale_factor=1.3);g.set_content(f'<style>{css}</style>{b}');g.screenshot(path='w4.png')

@@ -30,6 +30,7 @@
     android:layout_weight="1"
     android:orientation="vertical">
 <TextView
+    android:id="@+id/title"
     android:layout_width="wrap_content"
     android:layout_height="wrap_content"
     android:maxLines="1"
@@ -49,6 +50,14 @@
     android:textStyle="bold"
     android:layout_marginTop="2dp" />
 </LinearLayout>
+<ImageView
+    android:id="@+id/swap"
+    android:layout_width="48dp"
+    android:layout_height="48dp"
+    android:layout_marginEnd="4dp"
+    android:padding="12dp"
+    android:src="@drawable/ic_basket"
+    android:visibility="gone" />
 <ImageView
     android:id="@+id/plus"
     android:layout_width="48dp"
@@ -91,41 +100,63 @@
     android:orientation="vertical" />
 </LinearLayout>
 <LinearLayout
-    android:id="@+id/buyBox"
+    android:id="@+id/bar"
     android:layout_width="match_parent"
-    android:layout_height="wrap_content"
-    android:orientation="vertical"
-    android:paddingBottom="8dp">
+    android:layout_height="46dp"
+    android:layout_marginStart="12dp"
+    android:layout_marginEnd="12dp"
+    android:layout_marginBottom="12dp"
+    android:background="@drawable/bar"
+    android:orientation="horizontal"
+    android:padding="3dp">
 <LinearLayout
-    android:layout_width="match_parent"
-    android:layout_height="36dp"
-    android:orientation="horizontal">
-<TextView
-    android:id="@+id/buyTitle"
+    android:id="@+id/tabTasks"
     android:layout_width="0dp"
     android:layout_height="match_parent"
     android:layout_weight="1"
-    android:gravity="center_vertical"
+    android:gravity="center"
+    android:orientation="horizontal">
+<ImageView
+    android:id="@+id/tabTasksIcon"
+    android:layout_width="20dp"
+    android:layout_height="20dp"
+    android:src="@drawable/ic_tasks"
+    android:importantForAccessibility="no" />
+<TextView
+    android:id="@+id/tabTasksText"
+    android:layout_width="wrap_content"
+    android:layout_height="wrap_content"
+    android:layout_marginStart="8dp"
     android:maxLines="1"
-    android:paddingStart="20dp"
-    android:text="Einkauf"
-    android:textColor="@color/ink"
+    android:text="Aufgaben"
+    android:textColor="@color/soft"
     android:textSize="15dp"
     android:textStyle="bold" />
-<ImageView
-    android:id="@+id/buyPlus"
-    android:layout_width="56dp"
-    android:layout_height="match_parent"
-    android:contentDescription="Auf die Einkaufsliste"
-    android:paddingStart="18dp"
-    android:paddingEnd="18dp"
-    android:src="@drawable/ic_plus_gold" />
 </LinearLayout>
 <LinearLayout
-    android:id="@+id/buys"
-    android:layout_width="match_parent"
+    android:id="@+id/tabShop"
+    android:layout_width="0dp"
+    android:layout_height="match_parent"
+    android:layout_weight="1"
+    android:gravity="center"
+    android:orientation="horizontal">
+<ImageView
+    android:id="@+id/tabShopIcon"
+    android:layout_width="20dp"
+    android:layout_height="20dp"
+    android:src="@drawable/ic_basket"
+    android:importantForAccessibility="no" />
+<TextView
+    android:id="@+id/tabShopText"
+    android:layout_width="wrap_content"
     android:layout_height="wrap_content"
-    android:orientation="vertical" />
+    android:layout_marginStart="8dp"
+    android:maxLines="1"
+    android:text="Einkauf"
+    android:textColor="@color/soft"
+    android:textSize="15dp"
+    android:textStyle="bold" />
+</LinearLayout>
 </LinearLayout>
 </LinearLayout>
 </FrameLayout>

@@ -23,6 +23,7 @@ import java.util.Locale;
 
 /** Das Widget. Es liest denselben Speicher wie die App. */
 public final class Widget extends AppWidgetProvider {
+    private static final int BAR = 58;
     private static final Locale CH = new Locale("de", "CH");
 
     @Override
@@ -90,31 +91,53 @@ public final class Widget extends AppWidgetProvider {
         soon.sort(order);
         buy.sort(Comparator.comparingLong(t -> t.optLong("at")));
 
-        int columns = width < 250 ? 1 : 2;
-        int[] plan = plan(height, open.size(), soon.size(), (buy.size() + columns - 1) / columns);
-        int below = plan[0], rows = plan[1], lines = plan[2];
+        boolean shop = today.equals(Store.meta(c).getString("tab" + widget, "")); // gilt nur bis Mitternacht
+        boolean bar = height >= 280;
+        int[] plan = plan(height, open.size(), soon.size());
+        int below = shop ? 0 : plan[0], lines = plan[1];
 
         RemoteViews v = new RemoteViews(c.getPackageName(), R.layout.widget);
-        v.setTextViewText(R.id.date, LocalDate.now().format(DateTimeFormatter.ofPattern("EEEE, d. MMMM", CH)));
-        v.setOnClickPendingIntent(R.id.head, open(c, "app", ""));
-        v.setOnClickPendingIntent(R.id.plus, quick(c, "ch.merkliste.ADD"));
+        v.setTextViewText(R.id.title, shop ? "Einkauf" : "Heute");
+        v.setTextViewText(R.id.date, LocalDate.now().format(DateTimeFormatter.ofPattern(width < 250 ? "EE, d. MMM" : "EEEE, d. MMMM", CH)));
+        v.setOnClickPendingIntent(R.id.head, shop ? open(c, "tab", "e") : open(c, "app", ""));
+        v.setOnClickPendingIntent(R.id.plus, quick(c, shop ? "ch.merkliste.BUY" : "ch.merkliste.ADD"));
+        v.setContentDescription(R.id.plus, shop ? "Auf die Einkaufsliste" : "Neue Aufgabe");
+        v.setViewVisibility(R.id.bar, bar ? View.VISIBLE : View.GONE);
+        v.setViewVisibility(R.id.swap, bar ? View.GONE : View.VISIBLE);
+        v.setImageViewResource(R.id.swap, shop ? R.drawable.ic_tasks : R.drawable.ic_basket);
+        v.setContentDescription(R.id.swap, shop ? "Zu den Aufgaben" : "Zum Einkauf");
+        v.setOnClickPendingIntent(R.id.swap, tab(c, widget, !shop));
+        v.setOnClickPendingIntent(R.id.tabTasks, tab(c, widget, false));
+        v.setOnClickPendingIntent(R.id.tabShop, tab(c, widget, true));
+        int on = c.getColor(R.color.on_gold), off = c.getColor(R.color.soft);
+        v.setInt(R.id.tabTasks, "setBackgroundResource", shop ? 0 : R.drawable.button);
+        v.setInt(R.id.tabShop, "setBackgroundResource", shop ? R.drawable.button : 0);
+        v.setTextColor(R.id.tabTasksText, shop ? off : on);
+        v.setTextColor(R.id.tabShopText, shop ? on : off);
+        v.setInt(R.id.tabTasksIcon, "setColorFilter", shop ? off : on);
+        v.setInt(R.id.tabShopIcon, "setColorFilter", shop ? on : off);
         v.setViewVisibility(R.id.below, below > 0 ? View.VISIBLE : View.GONE);
 
         v.removeAllViews(R.id.today);
-        List<JSONObject> list = new ArrayList<>(open);
-        list.addAll(done);
-        boolean cut = open.size() > lines;
-        int shown = cut ? lines - 1 : Math.min(lines, list.size());
-        for (int i = 0; i < shown; i++) v.addView(R.id.today, row(c, list.get(i), today, i >= open.size()));
-        if (cut || list.isEmpty()) {
-            RemoteViews note = new RemoteViews(c.getPackageName(), R.layout.row_note);
-            note.setTextViewText(R.id.name, cut ? "Noch mehr in der App" : finished > 0 ? "Alles erledigt" : "Heute hast du frei");
-            note.setOnClickPendingIntent(R.id.name, open(c, "app", ""));
-            v.addView(R.id.today, note);
+        int used;
+        if (shop) {
+            used = buys(c, v, buy, height, width);
+        } else {
+            List<JSONObject> list = new ArrayList<>(open);
+            list.addAll(done);
+            boolean cut = open.size() > lines;
+            int shown = cut ? lines - 1 : Math.min(lines, list.size());
+            for (int i = 0; i < shown; i++) v.addView(R.id.today, row(c, list.get(i), today, i >= open.size()));
+            if (cut || list.isEmpty()) {
+                RemoteViews note = new RemoteViews(c.getPackageName(), R.layout.row_note);
+                note.setTextViewText(R.id.name, cut ? "Noch mehr in der App" : finished > 0 ? "Alles erledigt" : "Heute hast du frei");
+                note.setOnClickPendingIntent(R.id.name, open(c, "app", ""));
+                v.addView(R.id.today, note);
+            }
+            used = 56 * (shown + (cut || list.isEmpty() ? 1 : 0));
         }
         // Das Bild endet dort, wo die erste Karte beginnt. Die Sonne steigt mit jeder erledigten Aufgabe.
-        int cards = shown + (cut || list.isEmpty() ? 1 : 0);
-        float top = height - 6 - soonHeight(below) - buyHeight(rows) - 56 * cards + 3;
+        float top = height - 6 - (bar ? BAR : 0) - soonHeight(below) - used + 3;
         float zoom = Math.min(c.getResources().getDisplayMetrics().density, 900f / Math.max(width, height));
         float progress = open.isEmpty() ? 1 : finished / (float) (open.size() + finished);
         v.setImageViewBitmap(R.id.scene, Scene.draw(Math.round(width * zoom), Math.round(height * zoom), 72 * zoom, top * zoom, progress));
@@ -127,7 +150,6 @@ public final class Widget extends AppWidgetProvider {
             r.setOnClickPendingIntent(R.id.row, open(c, "edit", t.optString("id")));
             v.addView(R.id.soon, r);
         }
-        buys(c, v, buy, rows, columns);
         manager.updateAppWidget(widget, v);
     }
 
@@ -135,33 +157,26 @@ public final class Widget extends AppWidgetProvider {
         return n > 0 ? 40 + 30 * n : 0;
     }
 
-    /** rows: -1 ohne Einkauf, 0 nur der Titel mit dem +. */
-    private static int buyHeight(int rows) {
-        return rows < 0 ? 0 : 44 + 44 * rows;
-    }
-
-    /** Verteilt den Platz in dp: Zeilen für Demnächst, für den Einkauf und für heute. Kopf 72, Zeile 56. */
-    static int[] plan(int height, int open, int soon, int buyRows) {
-        int rest = height - 72 - 6, free = rest - (height < 400 ? 0 : 70) - 56 * Math.max(1, Math.min(open, 3));
+    /** Verteilt den Platz in dp: Zeilen für Demnächst und für heute. Kopf 72, Zeile 56. */
+    static int[] plan(int height, int open, int soon) {
+        int rest = height - 72 - 6 - (height >= 280 ? BAR : 0), free = rest - (height < 400 ? 0 : 70) - 56 * Math.max(1, Math.min(open, 3));
         int below = height < 200 ? 0 : Math.min(soon, height < 320 ? 1 : height < 430 ? 2 : 4);
-        int rows = height < 320 && buyRows == 0 ? -1 : Math.min(buyRows, 5);
-        while (soonHeight(below) + buyHeight(rows) > free && (below > 0 || rows >= 0)) {
-            if (below > 1) below--;
-            else if (rows > 1) rows--;
-            else if (below > 0) below--;
-            else rows = -1;
-        }
-        return new int[]{below, rows, Math.max(1, (rest - soonHeight(below) - buyHeight(rows)) / 56)};
+        while (below > 0 && soonHeight(below) > free) below--;
+        return new int[]{below, Math.max(1, (rest - soonHeight(below)) / 56)};
     }
 
-    private static void buys(Context c, RemoteViews v, List<JSONObject> buy, int rows, int columns) {
-        v.setViewVisibility(R.id.buyBox, rows < 0 ? View.GONE : View.VISIBLE);
-        if (rows < 0) return;
-        v.setOnClickPendingIntent(R.id.buyTitle, open(c, "tab", "e"));
-        v.setOnClickPendingIntent(R.id.buyPlus, quick(c, "ch.merkliste.BUY"));
-        v.removeAllViews(R.id.buys);
+    /** Die Einkaufsliste: eine Spalte, solange alles Platz hat, sonst zwei. Gibt die Höhe in dp zurück. */
+    private static int buys(Context c, RemoteViews v, List<JSONObject> buy, int height, int width) {
+        if (buy.isEmpty()) {
+            RemoteViews note = new RemoteViews(c.getPackageName(), R.layout.row_note);
+            note.setTextViewText(R.id.name, "Deine Liste ist leer");
+            note.setOnClickPendingIntent(R.id.name, quick(c, "ch.merkliste.BUY"));
+            v.addView(R.id.today, note);
+            return 56;
+        }
+        int[] grid = grid(height, width, buy.size());
+        int rows = grid[0], columns = grid[1], cells = rows * columns;
         List<JSONObject> list = new ArrayList<>(buy);
-        int cells = rows * columns;
         for (int i = list.size() - 1; i >= 0 && list.size() > cells; i--) if (list.get(i).optBoolean("got")) list.remove(i);
         boolean cut = list.size() > cells;
         for (int row = 0; row < rows; row++) {
@@ -182,8 +197,22 @@ public final class Widget extends AppWidgetProvider {
                 } else cell = new RemoteViews(c.getPackageName(), R.layout.buy_none);
                 line.addView(R.id.line, cell);
             }
-            v.addView(R.id.buys, line);
+            v.addView(R.id.today, line);
         }
+        return 44 * rows;
+    }
+
+    /** Zeilen und Spalten für n Sachen. */
+    static int[] grid(int height, int width, int n) {
+        int most = Math.max(1, (height - 72 - 6 - (height >= 280 ? BAR : 0) - (height < 400 ? 0 : 24)) / 44);
+        int columns = n > most && width >= 250 ? 2 : 1;
+        return new int[]{Math.min(most, (n + columns - 1) / columns), columns};
+    }
+
+    private static PendingIntent tab(Context c, int widget, boolean shop) {
+        Intent i = new Intent(c, EventReceiver.class).setAction("ch.merkliste.TAB").setData(Uri.fromParts("tab", widget + "|" + shop, null))
+                .putExtra("tab", "tab" + widget).putExtra("day", shop ? LocalDate.now().toString() : "");
+        return PendingIntent.getBroadcast(c, 0, i, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
     }
 
     private static PendingIntent tick(Context c, String id) {

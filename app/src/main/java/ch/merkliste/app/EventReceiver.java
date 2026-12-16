@@ -14,6 +14,12 @@ public final class EventReceiver extends BroadcastReceiver {
             Updates.result(c, intent);
             return;
         }
+        String tab = intent.getStringExtra("tab");
+        if ("ch.merkliste.TAB".equals(action) && tab != null) {
+            Store.meta(c).edit().putString(tab, intent.getStringExtra("day")).commit();
+            Widget.update(c);
+            return;
+        }
         if (id != null && ("ch.merkliste.TICK".equals(action) || "ch.merkliste.DONE".equals(action))) {
             Store.tick(c, id, "ch.merkliste.DONE".equals(action));
             c.getSystemService(NotificationManager.class).cancel(id, 1);
