@@ -63,6 +63,29 @@ final class Store {
         items(c).edit().putString(id, json).commit();
     }
 
+    /** Eine einfache Aufgabe für heute, ohne Uhrzeit. */
+    static void quick(Context c, String name) {
+        try {
+            String id = "q" + Long.toString(System.currentTimeMillis(), 36), today = LocalDate.now().toString();
+            JSONObject t = new JSONObject();
+            for (String key : new String[]{"rep", "last", "done", "note", "time", "place", "rem"}) t.put(key, "");
+            t.put("id", id);
+            t.put("kind", "task");
+            t.put("name", name);
+            t.put("due", today);
+            t.put("start", today);
+            t.put("days", new JSONArray());
+            t.put("steps", new JSONArray());
+            t.put("doneAt", 0);
+            t.put("at", System.currentTimeMillis());
+            save(c, id, t.toString());
+        } catch (JSONException e) {
+            return;
+        }
+        Runnable r = listener;
+        if (r != null) r.run();
+    }
+
     static synchronized void remove(Context c, String id) {
         items(c).edit().remove(id).commit();
     }

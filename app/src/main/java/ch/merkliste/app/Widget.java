@@ -54,6 +54,11 @@ public final class Widget extends AppWidgetProvider {
         return PendingIntent.getActivity(c, 0, i, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
     }
 
+    private static PendingIntent quick(Context c) {
+        Intent i = new Intent(c, QuickActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+        return PendingIntent.getActivity(c, 3, i, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+    }
+
     private static String key(JSONObject t) {
         String due = t.optString("due"), time = t.optString("time");
         return (due.isEmpty() ? "9999" : due) + (time.isEmpty() ? "99" : time) + String.format(Locale.ROOT, "%015d", t.optLong("at"));
@@ -88,10 +93,8 @@ public final class Widget extends AppWidgetProvider {
         RemoteViews v = new RemoteViews(c.getPackageName(), R.layout.widget);
         v.setTextViewText(R.id.date, LocalDate.now().format(DateTimeFormatter.ofPattern("EEEE, d. MMMM", CH)));
         v.setOnClickPendingIntent(R.id.head, open(c, "app", ""));
-        v.setOnClickPendingIntent(R.id.plus, open(c, "new", ""));
+        v.setOnClickPendingIntent(R.id.plus, quick(c));
         v.setViewVisibility(R.id.below, below > 0 ? View.VISIBLE : View.GONE);
-        // Ist alles erledigt, geht die Sonne auf.
-        v.setImageViewResource(R.id.scene, open.isEmpty() ? R.drawable.scene_dawn : R.drawable.scene_day);
 
         v.removeAllViews(R.id.today);
         List<JSONObject> list = new ArrayList<>(open);
@@ -105,6 +108,14 @@ public final class Widget extends AppWidgetProvider {
             note.setOnClickPendingIntent(R.id.name, open(c, "app", ""));
             v.addView(R.id.today, note);
         }
+        // Das Bild endet dort, wo die erste Karte beginnt. Die Sonne steigt mit jeder erledigten Aufgabe.
+        int width = o.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 0);
+        if (width <= 0) width = 320;
+        int cards = shown + (cut || list.isEmpty() ? 1 : 0);
+        float top = height - 6 - (below > 0 ? 40 + 30 * below : 0) - 56 * cards + 3;
+        float zoom = Math.min(c.getResources().getDisplayMetrics().density, 900f / Math.max(width, height));
+        float progress = list.isEmpty() ? 1 : done.size() / (float) list.size();
+        v.setImageViewBitmap(R.id.scene, Scene.draw(Math.round(width * zoom), Math.round(height * zoom), 72 * zoom, top * zoom, progress));
         v.removeAllViews(R.id.soon);
         for (int i = 0; i < below; i++) {
             JSONObject t = soon.get(i);

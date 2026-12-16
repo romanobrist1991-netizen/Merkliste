@@ -2,6 +2,11 @@
 <resources>
     <string name="app_name">Merkliste</string>
     <string name="widget_text">Aufgaben für heute und demnächst</string>
+    <style name="Quick" parent="@android:style/Theme.DeviceDefault.Dialog.NoActionBar">
+        <item name="android:windowBackground">@drawable/sheet</item>
+        <item name="android:windowCloseOnTouchOutside">true</item>
+        <item name="android:backgroundDimAmount">0.6</item>
+    </style>
     <style name="App" parent="@android:style/Theme.DeviceDefault">
         <item name="android:windowNoTitle">true</item>
         <item name="android:windowActionBar">false</item>
