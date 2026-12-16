@@ -1,0 +1,27 @@
+name: App bauen
+on:
+  push:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Android-Werkzeug
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-34" "build-tools;34.0.0"
+      - name: APK bauen
+        run: |
+          sh ./gradlew --no-daemon assembleRelease
+          cp app/build/outputs/apk/release/app-release.apk Merkliste.apk
+      - name: Zum Herunterladen bereitstellen
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "v1.${{ github.run_number }}" Merkliste.apk --target "${{ github.sha }}" --title "Merkliste 1.${{ github.run_number }}" --notes "Merkliste.apk antippen, herunterladen und installieren."

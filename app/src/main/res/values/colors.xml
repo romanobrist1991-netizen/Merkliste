@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="ground">#EFDFB6</color>
+    <color name="ink">#2B1A0D</color>
+    <color name="soft">#65492A</color>
+    <color name="band">#17352E</color>
+    <color name="act">#17352E</color>
+    <color name="on_act">#F2C14B</color>
+    <color name="on_band">#FFF6DC</color>
+    <color name="soft_on_band">#C2CFC0</color>
+    <color name="late_on_band">#FFB9AD</color>
+    <color name="gold">#F2C14B</color>
+    <color name="on_gold">#17352E</color>
+    <color name="icon_ground">#17352E</color>
+</resources>

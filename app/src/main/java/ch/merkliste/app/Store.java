@@ -1,0 +1,153 @@
+package ch.merkliste.app;
+
+import android.content.Context;
+import android.content.SharedPreferences;
+
+import org.json.JSONArray;
+import org.json.JSONException;
+import org.json.JSONObject;
+
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
+import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.List;
+
+/** Der gemeinsame Speicher von App, Widget und Erinnerungen: ein JSON-Text pro Eintrag. */
+final class Store {
+    /** Wird gerufen, wenn das Widget oder eine Mitteilung etwas ändert, während die App offen ist. */
+    static volatile Runnable listener;
+
+    private Store() {}
+
+    static SharedPreferences items(Context c) {
+        return c.getSharedPreferences("items", Context.MODE_PRIVATE);
+    }
+
+    static SharedPreferences meta(Context c) {
+        return c.getSharedPreferences("meta", Context.MODE_PRIVATE);
+    }
+
+    static synchronized List<JSONObject> all(Context c) {
+        if (!meta(c).getBoolean("started", false)) {
+            try (InputStream in = c.getAssets().open("start.json")) {
+                ByteArrayOutputStream out = new ByteArrayOutputStream();
+                byte[] buffer = new byte[4096];
+                for (int n; (n = in.read(buffer)) > 0; ) out.write(buffer, 0, n);
+                merge(c, new String(out.toByteArray(), StandardCharsets.UTF_8));
+            } catch (IOException | JSONException e) {
+                // Ohne Startdaten beginnt die App leer.
+            }
+            meta(c).edit().putBoolean("started", true).commit();
+        }
+        List<JSONObject> list = new ArrayList<>();
+        for (Object value : items(c).getAll().values()) {
+            try {
+                list.add(new JSONObject(String.valueOf(value)));
+            } catch (JSONException e) {
+                // Einen unlesbaren Eintrag überspringen, die anderen bleiben nutzbar.
+            }
+        }
+        return list;
+    }
+
+    static String text(Context c) {
+        JSONArray array = new JSONArray();
+        for (JSONObject item : all(c)) array.put(item);
+        return array.toString();
+    }
+
+    static synchronized void save(Context c, String id, String json) {
+        items(c).edit().putString(id, json).commit();
+    }
+
+    static synchronized void remove(Context c, String id) {
+        items(c).edit().remove(id).commit();
+    }
+
+    /** Fügt die Einträge einer Sicherung ein. Gleiche Einträge werden ersetzt. */
+    static synchronized int merge(Context c, String json) throws JSONException {
+        JSONArray array = new JSONArray(json);
+        SharedPreferences.Editor editor = items(c).edit();
+        for (int i = 0; i < array.length(); i++) {
+            JSONObject item = array.getJSONObject(i);
+            String kind = item.getString("kind");
+            item.getString("name");
+            if (!kind.equals("task") && !kind.equals("sub")) throw new JSONException("kind");
+            editor.putString(item.getString("id"), item.toString());
+        }
+        editor.commit();
+        return array.length();
+    }
+
+    static boolean ticked(JSONObject t, String today) {
+        if (t.optString("rep").isEmpty()) return !t.optString("done").isEmpty();
+        return today.equals(t.optString("last")) && t.optJSONObject("prev") != null;
+    }
+
+    /** Hakt eine Aufgabe ab oder öffnet sie wieder. Dieselben Regeln wie tickOf in index.html. */
+    static void flip(JSONObject t, String today, long now) throws JSONException {
+        String rep = t.optString("rep");
+        if (rep.isEmpty()) {
+            boolean done = !t.optString("done").isEmpty();
+            t.put("done", done ? "" : today);
+            t.put("doneAt", done ? 0 : now);
+            return;
+        }
+        if (ticked(t, today)) {
+            JSONObject prev = t.getJSONObject("prev");
+            t.put("due", prev.optString("due"));
+            t.put("last", prev.optString("last"));
+            JSONArray steps = prev.optJSONArray("steps");
+            t.put("steps", steps == null ? new JSONArray() : steps);
+            t.put("prev", JSONObject.NULL);
+            return;
+        }
+        JSONArray steps = t.optJSONArray("steps");
+        if (steps == null) steps = new JSONArray();
+        String due = t.optString("due");
+        if (due.isEmpty()) due = today;
+        String start = t.optString("start");
+        if (start.isEmpty()) start = due;
+        JSONObject prev = new JSONObject();
+        prev.put("due", due);
+        prev.put("last", t.optString("last"));
+        prev.put("steps", steps);
+        JSONArray open = new JSONArray();
+        for (int i = 0; i < steps.length(); i++) {
+            JSONObject step = new JSONObject();
+            step.put("t", steps.getJSONObject(i).optString("t"));
+            step.put("d", false);
+            open.put(step);
+        }
+        t.put("prev", prev);
+        t.put("due", Dates.nextAfter(start, rep, due.compareTo(today) > 0 ? due : today, days(t)));
+        t.put("last", today);
+        t.put("steps", open);
+    }
+
+    static List<Integer> days(JSONObject t) {
+        List<Integer> list = new ArrayList<>();
+        JSONArray array = t.optJSONArray("days");
+        for (int i = 0; array != null && i < array.length(); i++) list.add(array.optInt(i));
+        return list;
+    }
+
+    static synchronized void tick(Context c, String id, boolean onlyDone) {
+        String json = items(c).getString(id, null);
+        if (json == null) return;
+        try {
+            JSONObject t = new JSONObject(json);
+            String today = LocalDate.now().toString();
+            if (onlyDone && ticked(t, today)) return;
+            flip(t, today, System.currentTimeMillis());
+            save(c, id, t.toString());
+        } catch (JSONException | RuntimeException e) {
+            return;
+        }
+        Runnable r = listener;
+        if (r != null) r.run();
+    }
+}
