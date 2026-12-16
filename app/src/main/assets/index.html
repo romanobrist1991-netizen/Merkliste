@@ -334,7 +334,7 @@ $('#mW').onclick=()=>{$('#dM').close();N.pinWidget()};$('#mP').onclick=()=>{$('#
 /* Aufrufe aus Android */
 window.reload=load;window.news=render;
 window.say=m=>toast(m);
-window.route=()=>{const i=N.takeIntent();if(!i)return;const [what,id]=i.split('|');$('#dT').close();$('#dS').close();$('#dM').close();$('#dD').close();tab='t';render();if(what==='new')openT();else if(items.has(id)){const x=items.get(id);x.kind==='sub'?openS(x):openT(x)}};
+window.route=()=>{const i=N.takeIntent();if(!i)return;const [what,id]=i.split('|');$('#dT').close();$('#dS').close();$('#dM').close();$('#dD').close();tab=what==='tab'?id:'t';render();if(what==='tab')return;if(what==='new')openT();else if(items.has(id)){const x=items.get(id);x.kind==='sub'?openS(x):openT(x)}};
 window.back=()=>{const d=document.querySelector('dialog[open]');if(d){d.close();return true}if(tab!=='t'){tab='t';render();return true}return false};
 let day=now();setInterval(()=>{if(day!==now()||waits){day=now();render()}},20000);
 load();route();

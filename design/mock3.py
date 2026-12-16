@@ -1,0 +1,10 @@
+from playwright.sync_api import sync_playwright
+import base64,re
+css=re.search(r"css='''(.*?)'''",open('mock.py').read(),re.S).group(1)+'.b{padding-bottom:8px}.b>b{display:flex;height:36px;align-items:center;padding:0 18px 0 20px}.b u{margin-left:auto;color:#ffc857;font:500 30px/30px Roboto;text-decoration:none}.l{display:flex;height:38px;padding:3px 9px}.l>div{flex:1;margin:0 3px}.z{display:flex;align-items:center;border-radius:18px;background:linear-gradient(#1b3d46f0,#132d34f0);box-shadow:inset 0 0 0 1px #ffffff24;font-weight:700}.z.d{background:#0f252bd9;color:#a5bcba;font-weight:400}.z .r{width:20px;height:20px;margin:0 9px;font-size:12px;line-height:16px}.w img{position:absolute;width:100%;height:100%}'
+def W(n,w,h,op,done,soon,buy=[]):
+    ic='<i class=r></i>';ok='<i class="r o">✓</i>';im=base64.b64encode(open(f'sc{n}.png','rb').read()).decode()
+    return f'<div class=w style="width:{w}px;height:{h}px"><img src="data:image/png;base64,{im}"><div class=c><div class=h><div><b>Heute</b><small>Mittwoch, 16. Dezember</small></div><u>+</u></div><div class=t>'+''.join(f'<div class=k>{ic}<span><b>{a}</b><small>{b}</small></span></div>' for a,b in op)+''.join(f'<div class="k d">{ok}<span>{a}</span></div>' for a in done)+'</div>'+('<div class=s><b>Demnächst</b>'+''.join(f'<p><span>{a}</span><em>{b}</em></p>' for a,b in soon)+'</div>' if soon else '')+('<div class=b><b>Einkauf<u>+</u></b>'+''.join('<div class=l>'+''.join((f'<div class="z {"d" if x[0]=="*" else ""}">'+(ok if x[0]=='*' else ic)+x.strip('*')+'</div>') if x else '<div></div>' for x in r)+'</div>' for r in buy)+'</div>')+'</div></div>'
+S=[('Raid','Morgen'),('Joggen oder training','Morgen'),('Raid','Sonntag')];A=('Abfall','22:00');K=('Wäsche / Küche','')
+b=W(1,313,544,[A,K],[],S,[('Milch','Brot'),('6 Eier','Poulet')])+W(2,313,544,[K],[],S[:1],[('*Milch','Brot'),('*6 Eier','Poulet'),('Pasta','')])+W(3,374,418,[A,K],[],S[:1],[('Milch','Brot')])
+with sync_playwright() as p:
+    g=p.chromium.launch().new_page(viewport={'width':1100,'height':592},device_scale_factor=1.3);g.set_content(f'<style>{css}</style>{b}');g.screenshot(path='w3.png')

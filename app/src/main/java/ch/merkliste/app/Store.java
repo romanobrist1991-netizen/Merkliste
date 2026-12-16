@@ -86,6 +86,35 @@ final class Store {
         if (r != null) r.run();
     }
 
+    /** Setzt Sachen auf die Einkaufsliste, getrennt durch Komma. Dieselben Regeln wie addBuy in index.html. */
+    static synchronized void quickBuy(Context c, String text) {
+        long at = System.currentTimeMillis();
+        try {
+            for (String part : text.split("[,;\\n]+")) {
+                String name = part.trim();
+                if (name.isEmpty()) continue;
+                JSONObject b = null;
+                for (JSONObject t : all(c)) if (t.optString("kind").equals("buy") && t.optString("name").equalsIgnoreCase(name)) b = t;
+                if (b != null && !b.optBoolean("got")) continue;
+                if (b == null) {
+                    b = new JSONObject();
+                    b.put("id", "b" + Long.toString(at, 36));
+                    b.put("kind", "buy");
+                    b.put("name", name);
+                    b.put("n", 0);
+                }
+                b.put("got", false);
+                b.put("doneAt", 0);
+                b.put("at", at++);
+                save(c, b.getString("id"), b.toString());
+            }
+        } catch (JSONException e) {
+            return;
+        }
+        Runnable r = listener;
+        if (r != null) r.run();
+    }
+
     static synchronized void remove(Context c, String id) {
         items(c).edit().remove(id).commit();
     }
@@ -178,8 +207,15 @@ final class Store {
         try {
             JSONObject t = new JSONObject(json);
             String today = LocalDate.now().toString();
-            if (onlyDone && doneToday(t, today)) return;
-            flip(t, today, System.currentTimeMillis());
+            if (t.optString("kind").equals("buy")) {
+                boolean got = !t.optBoolean("got");
+                t.put("got", got);
+                t.put("doneAt", got ? System.currentTimeMillis() : 0);
+                t.put("n", Math.max(0, t.optLong("n") + (got ? 1 : -1)));
+            } else {
+                if (onlyDone && doneToday(t, today)) return;
+                flip(t, today, System.currentTimeMillis());
+            }
             save(c, id, t.toString());
         } catch (JSONException | RuntimeException e) {
             return;

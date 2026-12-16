@@ -57,7 +57,7 @@ final class Reminders {
         long next = LocalDate.now().plusDays(1).atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli() + 1000;
         for (JSONObject t : Store.all(c)) {
             long doneAt = t.optLong("doneAt");
-            if (doneAt > 0 && Store.fresh(t, now) && t.optString("kind").equals("task")) next = Math.min(next, Math.max(now, doneAt) + Store.KEEP + 500); // dann verschwindet sie aus dem Widget
+            if (doneAt > 0 && Store.fresh(t, now)) next = Math.min(next, Math.max(now, doneAt) + Store.KEEP + 500); // dann verschwindet sie aus dem Widget
             if (doneAt > 0 && now - doneAt > DAYS_30 && t.optString("rep").isEmpty() && !t.optString("done").isEmpty()) {
                 Store.remove(c, t.optString("id"));
                 continue;

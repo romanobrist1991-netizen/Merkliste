@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/cell"
+    android:layout_width="0dp"
+    android:layout_height="match_parent"
+    android:layout_weight="1"
+    android:layout_marginStart="3dp"
+    android:layout_marginEnd="3dp"
+    android:background="@drawable/card_done"
+    android:gravity="center_vertical"
+    android:orientation="horizontal">
+<ImageView
+    android:layout_width="38dp"
+    android:layout_height="match_parent"
+    android:padding="9dp"
+    android:src="@drawable/ring_done"
+    android:importantForAccessibility="no" />
+<TextView
+    android:id="@+id/name"
+    android:layout_width="0dp"
+    android:layout_height="wrap_content"
+    android:layout_weight="1"
+    android:ellipsize="end"
+    android:maxLines="1"
+    android:paddingEnd="10dp"
+    android:textColor="@color/soft"
+    android:textSize="15dp"
+    android:textStyle="normal" />
+</LinearLayout>
