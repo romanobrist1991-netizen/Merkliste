@@ -38,6 +38,7 @@ h2{font-size:14px;font-weight:400;color:var(--soft);padding-bottom:2px}
 .step{display:flex;align-items:center;gap:10px;min-height:40px;padding-left:34px;overflow-wrap:anywhere}
 .step input{width:20px;height:20px;accent-color:var(--gold);flex:none}.step input:checked+span{text-decoration:line-through;opacity:.75}
 .sec li{border-bottom:1px solid var(--line)}
+.upd{display:flex;align-items:center;gap:12px;background:var(--key);border-radius:16px;padding:8px 8px 8px 16px;margin:6px 0 8px}.upd span{flex:1}.upd button{background:var(--gold);color:var(--ongold);font-weight:700;border-radius:22px;padding:0 16px}
 .free{padding:18px 0 14px;font-size:18px;color:var(--softband)}
 details{padding:16px 20px 0}summary{min-height:44px;display:flex;align-items:center;color:var(--soft);cursor:pointer}summary::before{content:"▸";margin-right:8px}details[open] summary::before{content:"▾"}
 .sum{font-size:clamp(38px,12vw,52px);line-height:1.1;font-weight:700;color:var(--gold);display:block;margin:2px 0 12px}
@@ -98,7 +99,7 @@ label.chk{display:flex;align-items:center;gap:12px;min-height:44px;font-size:16p
 </div></form></dialog>
 
 <dialog id="dM" aria-labelledby="dMh"><div class="hd"><h2 id="dMh">Mehr</h2><button type="button" data-close>Schliessen</button></div>
-<div class="in" style="padding-top:18px"><button class="alt" id="mW">Widget auf den Startbildschirm</button><button class="alt" id="mE">Sicherung speichern</button><button class="alt" id="mI">Sicherung laden</button><p style="font-size:14px;color:var(--soft)">Deine Daten liegen nur auf diesem Handy. Speichere ab und zu eine Sicherung.</p></div></dialog>
+<div class="in" style="padding-top:18px"><button class="alt" id="mW">Widget auf den Startbildschirm</button><button class="alt" id="mP">Kopierte Einträge einfügen</button><button class="alt" id="mE">Sicherung speichern</button><button class="alt" id="mI">Sicherung laden</button><p style="font-size:14px;color:var(--soft)">Deine Daten liegen nur auf diesem Handy. Speichere ab und zu eine Sicherung.</p><p id="ver" style="font-size:14px;color:var(--soft)"></p></div></dialog>
 <div id="toast" role="status" hidden><span></span><button>Rückgängig</button></div>
 
 <script>
@@ -137,7 +138,7 @@ const tickOf=(t,T)=>{
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 /* Im Browser ohne Android dient localStorage als Ersatz, nur zum Ausprobieren */
-const N=window.Native||{load:()=>localStorage.m||'[]',save(id,j){const a=JSON.parse(this.load()).filter(x=>x.id!==id);localStorage.m=JSON.stringify([...a,JSON.parse(j)])},remove(id){localStorage.m=JSON.stringify(JSON.parse(this.load()).filter(x=>x.id!==id))},takeIntent:()=>'',askNotify(){},pinWidget(){},backup(){},restore(){}};
+const N=window.Native||{load:()=>localStorage.m||'[]',save(id,j){const a=JSON.parse(this.load()).filter(x=>x.id!==id);localStorage.m=JSON.stringify([...a,JSON.parse(j)])},remove(id){localStorage.m=JSON.stringify(JSON.parse(this.load()).filter(x=>x.id!==id))},takeIntent:()=>'',askNotify(){},pinWidget(){},newest:()=>0,version:()=>1,update(){},paste(){},backup(){},restore(){}};
 const CATS=['Streaming','Musik','Handy & Internet','Versicherung','Wohnen','Fitness','Software & Games','Mobilität','Sonstiges'];
 const WT=[[1,'Mo','Montag'],[2,'Di','Dienstag'],[3,'Mi','Mittwoch'],[4,'Do','Donnerstag'],[5,'Fr','Freitag'],[6,'Sa','Samstag'],[0,'So','Sonntag']];
 const REP={d:'täglich',wd:'Mo bis Fr',w:'wöchentlich',w2:'alle 2 Wochen',m:'monatlich',q:'alle 3 Monate',h:'halbjährlich',y:'jährlich'};
@@ -163,13 +164,14 @@ const row=(t,right)=>{
   return `<li class="${ok?'done':''}"><div class="it"><button class="ring ${ok?'ok':''}" id="c-${esc(t.id)}" data-tick="${esc(t.id)}" aria-pressed="${ok}" aria-label="${esc(t.name)} ${ok?'wieder öffnen':'erledigen'}"><i>${CHECK}</i></button><button class="nm" id="n-${esc(t.id)}" data-edit="${esc(t.id)}"><b>${esc(t.name)}</b>${right?`<em>${esc(right)}</em>`:''}${late?`<small class="late">${g===1?'Seit gestern':g+' Tage überfällig'}</small>`:''}${info?`<small>${esc(info)}</small>`:''}</button></div>${ok?'':st.map((s,i)=>`<label class="step" style="font-size:16px;color:inherit"><input type="checkbox" id="s-${esc(t.id)}-${i}" data-step="${esc(t.id)}" data-i="${i}" ${s.d?'checked':''}><span>${esc(s.t)}</span></label>`).join('')}</li>`;
 };
 const cmp=(a,b)=>(a.due||'9').localeCompare(b.due||'9')||(a.time||'99').localeCompare(b.time||'99')||(a.at||0)-(b.at||0);
+const upd=()=>N.newest()?'<div class="upd"><span>Neue Version</span><button id="upd">Aktualisieren</button></div>':'';
 const MORE='<button id="more" aria-label="Mehr"><svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><g fill="#fff6dc"><circle cx="4" cy="11" r="2"/><circle cx="11" cy="11" r="2"/><circle cx="18" cy="11" r="2"/></g></svg></button>';
 const drawTasks=()=>{
   const T=now(),all=list('task').sort(cmp),ok=t=>ticked(t,T);
   const today=all.filter(t=>!ok(t)&&t.due&&t.due<=T),fin=all.filter(t=>ok(t)&&(t.rep||t.done===T)),soon=all.filter(t=>!ok(t)&&t.due>T),free=all.filter(t=>!ok(t)&&!t.due),old=all.filter(t=>!t.rep&&t.done&&t.done<T).sort((a,b)=>b.doneAt-a.doneAt);
   const quit=list('sub').filter(s=>!s.off&&s.quit&&s.quit>=T&&gap(T,s.quit)<=30).sort((a,b)=>a.quit.localeCompare(b.quit));
   const sec=(n,h)=>h?`<section class="sec"><h2>${n}</h2><ul>${h}</ul></section>`:'';
-  return `<section class="band"><div class="top"><h1>Heute</h1><span>${esc(nice(T))}</span>${MORE}</div><ul>${today.map(t=>row(t)).join('')}</ul>${today.length?'':`<p class="free">${fin.length?'Alles erledigt':'Heute ist nichts geplant'}</p>`}<ul>${fin.map(t=>row(t)).join('')}</ul></section>`
+  return `<section class="band"><div class="top"><h1>Heute</h1><span>${esc(nice(T))}</span>${MORE}</div>${upd()}<ul>${today.map(t=>row(t)).join('')}</ul>${today.length?'':`<p class="free">${fin.length?'Alles erledigt':'Heute ist nichts geplant'}</p>`}<ul>${fin.map(t=>row(t)).join('')}</ul></section>`
   +sec('Kündigungsfristen',quit.map(s=>`<li><button class="cost" data-edit="${esc(s.id)}"><span><b>${esc(s.name)}</b><small class="late">Kündigen bis ${esc(nice(s.quit))}</small></span></button></li>`).join(''))
   +sec('Demnächst',soon.map(t=>row(t,dayT(t.due))).join(''))+sec('Ohne Datum',free.map(t=>row(t)).join(''))
   +(old.length?`<details id="dn" ${openDone?'open':''}><summary>Früher erledigt</summary><div class="sec" style="padding:0"><ul>${old.slice(0,100).map(t=>row(t,nice(t.done))).join('')}</ul></div></details>`:'');
@@ -183,7 +185,7 @@ const drawSubs=()=>{
   const cat={};on.forEach(s=>cat[s.cat]=(cat[s.cat]||0)+mo(s));const cs=Object.entries(cat).sort((a,b)=>b[1]-a[1]);
   const line=s=>{const d=nextPay(s);return `<li><button class="cost" id="u-${esc(s.id)}" data-edit="${esc(s.id)}"><span><b>${esc(s.name)}</b><small>${esc(s.cat)}${d?' · '+esc(nice(d)):''}</small>${s.quit&&!s.off?`<small class="${s.quit<T?'':'late'}">${s.quit<T?'Kündigungsfrist war':'Kündigen bis'} ${esc(nice(s.quit))}</small>`:''}${s.note?`<small>${esc(s.note)}</small>`:''}</span><em><b>${chf(s.amt)}</b><small>${s.rep?REP[s.rep]:'einmalig'}${s.rep&&s.rep!=='m'?`<br>${chf(mo(s))} im Monat`:''}</small></em></button></li>`};
   const sec=(n,a)=>a.length?`<section class="sec"><h2>${n}</h2><ul>${a.map(line).join('')}</ul></section>`:'';
-  return `<section class="band"><div class="top"><h1>Kosten</h1>${MORE}</div><span style="color:var(--softband)">Im Monat, alles zusammen</span><b class="sum">${chf(sum)}</b><div class="pair"><span><b>${chf(sum*12)}</b>im Jahr</span><span><b>${chf(rest)}</b>diesen Monat noch fällig</span></div></section>`
+  return `<section class="band"><div class="top"><h1>Kosten</h1>${MORE}</div>${upd()}<span style="color:var(--softband)">Im Monat, alles zusammen</span><b class="sum">${chf(sum)}</b><div class="pair"><span><b>${chf(sum*12)}</b>im Jahr</span><span><b>${chf(rest)}</b>diesen Monat noch fällig</span></div></section>`
   +(all.length?'':'<section class="sec"><p>Noch keine Kosten. Trage dein erstes Abo ein.</p></section>')
   +(cs.length>1?`<section class="sec"><h2>Nach Kategorie</h2>${cs.map(([c,v])=>`<div class="bar"><div><span>${esc(c)}</span><b>${chf(v)}</b></div><i style="width:${v/(cs[0][1]||1)*100}%"></i></div>`).join('')}</section>`:'')
   +sec('Abos und Fixkosten',on)+sec('Einmalige Kosten',once)+sec('Pausiert',off);
@@ -194,7 +196,8 @@ const render=()=>{
   $('#add').textContent=tab==='t'?'+ Neue Aufgabe':'+ Neuer Posten';
   document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.tab===tab));
   const dn=$('#dn');if(dn)dn.ontoggle=()=>openDone=dn.open;
-  $('#more').onclick=()=>$('#dM').showModal();
+  $('#more').onclick=()=>{$('#ver').textContent='Version 1.'+N.version();$('#dM').showModal()};
+  if($('#upd'))$('#upd').onclick=()=>N.update();
   if(f&&document.activeElement?.id!==f)document.getElementById(f)?.focus({preventScroll:true});
 };
 
@@ -252,10 +255,10 @@ $('#main').onclick=e=>{
   else if(b){const x=items.get(b.dataset.edit);x.kind==='sub'?openS(x):openT(x)}
 };
 $('#main').onchange=e=>{const id=e.target.dataset.step;if(!id)return;const t=items.get(id);put({...t,steps:t.steps.map((s,i)=>i===+e.target.dataset.i?{...s,d:e.target.checked}:s)})};
-$('#mW').onclick=()=>{$('#dM').close();N.pinWidget()};$('#mE').onclick=()=>{$('#dM').close();N.backup()};$('#mI').onclick=()=>{$('#dM').close();N.restore()};
+$('#mW').onclick=()=>{$('#dM').close();N.pinWidget()};$('#mP').onclick=()=>{$('#dM').close();N.paste()};$('#mE').onclick=()=>{$('#dM').close();N.backup()};$('#mI').onclick=()=>{$('#dM').close();N.restore()};
 
 /* Aufrufe aus Android */
-window.reload=load;
+window.reload=load;window.news=render;
 window.say=m=>toast(m);
 window.route=()=>{const i=N.takeIntent();if(!i)return;const [what,id]=i.split('|');$('#dT').close();$('#dS').close();$('#dM').close();tab='t';render();if(what==='new')openT();else if(items.has(id)){const x=items.get(id);x.kind==='sub'?openS(x):openT(x)}};
 window.back=()=>{const d=document.querySelector('dialog[open]');if(d){d.close();return true}if(tab!=='t'){tab='t';render();return true}return false};

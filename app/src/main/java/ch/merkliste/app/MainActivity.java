@@ -5,16 +5,20 @@ import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.appwidget.AppWidgetManager;
 import android.content.ActivityNotFoundException;
+import android.content.ClipData;
+import android.content.ClipboardManager;
 import android.content.ComponentName;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.provider.Settings;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+import android.widget.Toast;
 
 import org.json.JSONException;
 
@@ -73,6 +77,7 @@ public final class MainActivity extends Activity {
         super.onResume();
         run("reload()");
         Reminders.sync(this);
+        Updates.check(this, () -> runOnUiThread(() -> run("news()")));
     }
 
     @Override
@@ -139,6 +144,51 @@ public final class MainActivity extends Activity {
             runOnUiThread(() -> {
                 if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED)
                     requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, 1);
+            });
+        }
+
+        /** Nummer der neuen Version, oder 0. */
+        @JavascriptInterface
+        public int newest() {
+            return Updates.newest;
+        }
+
+        @JavascriptInterface
+        public int version() {
+            return Updates.current(MainActivity.this);
+        }
+
+        @JavascriptInterface
+        public void update() {
+            runOnUiThread(() -> {
+                if (getPackageManager().canRequestPackageInstalls()) {
+                    Updates.install(MainActivity.this);
+                    return;
+                }
+                Toast.makeText(MainActivity.this, "Schalte den Schalter ein, geh zurück und tippe nochmals auf Aktualisieren.", Toast.LENGTH_LONG).show();
+                try {
+                    startActivity(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + getPackageName())));
+                } catch (ActivityNotFoundException e) {
+                    say("Erlaube der Merkliste in den Einstellungen, Apps zu installieren.");
+                }
+            });
+        }
+
+        /** Fügt kopierte Einträge ein. */
+        @JavascriptInterface
+        public void paste() {
+            runOnUiThread(() -> {
+                ClipData clip = getSystemService(ClipboardManager.class).getPrimaryClip();
+                CharSequence text = clip == null || clip.getItemCount() == 0 ? null : clip.getItemAt(0).getText();
+                try {
+                    if (text == null) throw new JSONException("leer");
+                    int n = Store.merge(MainActivity.this, text.toString().trim());
+                    Reminders.sync(MainActivity.this);
+                    run("reload()");
+                    say(n + " Einträge eingefügt");
+                } catch (JSONException | RuntimeException e) {
+                    say("Kopiere zuerst den Text mit deinen Einträgen.");
+                }
             });
         }
 

@@ -10,6 +10,10 @@ public final class EventReceiver extends BroadcastReceiver {
     @Override
     public void onReceive(Context c, Intent intent) {
         String action = intent.getAction(), id = intent.getStringExtra("id");
+        if (Updates.ACTION.equals(action)) {
+            Updates.result(c, intent);
+            return;
+        }
         if (id != null && ("ch.merkliste.TICK".equals(action) || "ch.merkliste.DONE".equals(action))) {
             Store.tick(c, id, "ch.merkliste.DONE".equals(action));
             c.getSystemService(NotificationManager.class).cancel(id, 1);
