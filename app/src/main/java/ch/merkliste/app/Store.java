@@ -98,7 +98,7 @@ final class Store {
             JSONObject item = array.getJSONObject(i);
             String kind = item.getString("kind");
             item.getString("name");
-            if (!kind.equals("task") && !kind.equals("sub")) throw new JSONException("kind");
+            if (!kind.equals("task") && !kind.equals("sub") && !kind.equals("buy")) throw new JSONException("kind");
             editor.putString(item.getString("id"), item.toString());
         }
         editor.commit();
