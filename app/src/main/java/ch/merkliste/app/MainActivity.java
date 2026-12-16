@@ -77,7 +77,7 @@ public final class MainActivity extends Activity {
         super.onResume();
         run("reload()");
         Reminders.sync(this);
-        Updates.check(this, () -> runOnUiThread(() -> run("news()")));
+        Updates.check(this, false, () -> runOnUiThread(() -> run("news()")));
     }
 
     @Override
@@ -151,6 +151,11 @@ public final class MainActivity extends Activity {
         @JavascriptInterface
         public int newest() {
             return Updates.newest;
+        }
+
+        @JavascriptInterface
+        public void search() {
+            Updates.check(MainActivity.this, true, () -> runOnUiThread(() -> run("news()")));
         }
 
         @JavascriptInterface

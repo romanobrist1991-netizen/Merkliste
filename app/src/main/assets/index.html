@@ -115,7 +115,7 @@ body.e #add{display:none}body.e #foot{grid-template-columns:repeat(4,minmax(0,1f
 </div></form></dialog>
 
 <dialog id="dM" aria-labelledby="dMh"><div class="hd"><h2 id="dMh">Mehr</h2><button type="button" data-close>Schliessen</button></div>
-<div class="in"><button class="alt" id="mD">Erledigte Aufgaben</button><button class="alt" id="mW">Widget auf den Startbildschirm</button><button class="alt" id="mP">Kopierte Einträge einfügen</button><button class="alt" id="mE">Sicherung speichern</button><button class="alt" id="mI">Sicherung laden</button><p style="font-size:14px;color:var(--soft)">Deine Daten liegen nur auf diesem Handy. Speichere ab und zu eine Sicherung.</p><p id="ver" style="font-size:14px;color:var(--soft)"></p></div></dialog>
+<div class="in"><button class="alt" id="mD">Erledigte Aufgaben</button><button class="alt" id="mW">Widget auf den Startbildschirm</button><button class="alt" id="mP">Kopierte Einträge einfügen</button><button class="alt" id="mU">Nach Update suchen</button><button class="alt" id="mE">Sicherung speichern</button><button class="alt" id="mI">Sicherung laden</button><p style="font-size:14px;color:var(--soft)">Deine Daten liegen nur auf diesem Handy. Speichere ab und zu eine Sicherung.</p><p id="ver" style="font-size:14px;color:var(--soft)"></p></div></dialog>
 <dialog id="dD" aria-labelledby="dDh"><div class="hd"><h2 id="dDh">Erledigt</h2><button type="button" data-close>Schliessen</button></div><div id="old" style="padding:4px 0 28px;min-height:40vh"></div></dialog>
 <div id="toast" role="status" hidden><span></span><button>Rückgängig</button></div>
 
@@ -157,7 +157,7 @@ const tickOf=(t,T,n=Date.now())=>{
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 /* Im Browser ohne Android dient localStorage als Ersatz, nur zum Ausprobieren */
-const N=window.Native||{load:()=>localStorage.m||'[]',save(id,j){const a=JSON.parse(this.load()).filter(x=>x.id!==id);localStorage.m=JSON.stringify([...a,JSON.parse(j)])},remove(id){localStorage.m=JSON.stringify(JSON.parse(this.load()).filter(x=>x.id!==id))},takeIntent:()=>'',askNotify(){},pinWidget(){},newest:()=>0,version:()=>1,update(){},paste(){},backup(){},restore(){}};
+const N=window.Native||{load:()=>localStorage.m||'[]',save(id,j){const a=JSON.parse(this.load()).filter(x=>x.id!==id);localStorage.m=JSON.stringify([...a,JSON.parse(j)])},remove(id){localStorage.m=JSON.stringify(JSON.parse(this.load()).filter(x=>x.id!==id))},takeIntent:()=>'',askNotify(){},pinWidget(){},newest:()=>0,search(){},version:()=>1,update(){},paste(){},backup(){},restore(){}};
 const CATS=['Streaming','Musik','Handy & Internet','Versicherung','Wohnen','Fitness','Software & Games','Mobilität','Sonstiges'];
 const WT=[[1,'Mo','Montag'],[2,'Di','Dienstag'],[3,'Mi','Mittwoch'],[4,'Do','Donnerstag'],[5,'Fr','Freitag'],[6,'Sa','Samstag'],[0,'So','Sonntag']];
 const REP={d:'täglich',wd:'Mo bis Fr',w:'wöchentlich',w2:'alle 2 Wochen',m:'monatlich',q:'alle 3 Monate',h:'halbjährlich',y:'jährlich'};
@@ -329,7 +329,7 @@ $('#main').onchange=e=>{const id=e.target.dataset.step;if(!id)return;const t=ite
 const drawOld=()=>{const o=list('task').filter(t=>!t.rep&&t.done).sort((a,b)=>b.doneAt-a.doneAt);$('#old').innerHTML=o.length?`<p style="padding:0 22px 14px;font-size:14px;color:var(--soft)">Tippe auf den Haken, um eine Aufgabe zurückzuholen. Nach 30 Tagen werden sie gelöscht.</p><ul class="list">${o.map(t=>row(t,nice(t.done))).join('')}</ul>`:'<p class="free q">Noch nichts erledigt</p>'};
 $('#mD').onclick=()=>{$('#dM').close();drawOld();$('#dD').showModal()};
 $('#old').onclick=e=>{const a=e.target.closest('[data-tick]'),b=e.target.closest('[data-edit]');if(a){put(tickOf(items.get(a.dataset.tick),now()));drawOld()}else if(b){$('#dD').close();openT(items.get(b.dataset.edit))}};
-$('#mW').onclick=()=>{$('#dM').close();N.pinWidget()};$('#mP').onclick=()=>{$('#dM').close();N.paste()};$('#mE').onclick=()=>{$('#dM').close();N.backup()};$('#mI').onclick=()=>{$('#dM').close();N.restore()};
+$('#mU').onclick=()=>{$('#dM').close();N.search()};$('#mW').onclick=()=>{$('#dM').close();N.pinWidget()};$('#mP').onclick=()=>{$('#dM').close();N.paste()};$('#mE').onclick=()=>{$('#dM').close();N.backup()};$('#mI').onclick=()=>{$('#dM').close();N.restore()};
 
 /* Aufrufe aus Android */
 window.reload=load;window.news=render;

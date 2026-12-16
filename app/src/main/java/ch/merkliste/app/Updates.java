@@ -8,16 +8,11 @@ import android.os.Handler;
 import android.os.Looper;
 import android.widget.Toast;
 
-import org.json.JSONException;
-import org.json.JSONObject;
-
-import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
-import java.nio.charset.StandardCharsets;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
@@ -47,24 +42,44 @@ final class Updates {
         return tag.matches("v1\\.\\d{1,8}") ? Integer.parseInt(tag.substring(3)) : 0;
     }
 
-    static void check(Context c, Runnable found) {
+    /** Sucht höchstens einmal pro Minute, mit loud sofort und mit einer Antwort für den Benutzer. */
+    static void check(Context context, boolean loud, Runnable found) {
+        Context c = context.getApplicationContext();
         long now = System.currentTimeMillis();
-        if (Math.abs(now - checked) < 15 * 60_000L) return;
+        if (!loud && Math.abs(now - checked) < 60_000L) return;
         checked = now;
         int have = current(c);
         WORK.execute(() -> {
-            try (InputStream in = open("https://api.github.com/repos/" + REPO + "/releases/latest")) {
-                ByteArrayOutputStream out = new ByteArrayOutputStream();
-                copy(in, out, 2_000_000);
-                int n = number(new JSONObject(new String(out.toByteArray(), StandardCharsets.UTF_8)).optString("tag_name"));
+            try {
+                int n = latest();
                 if (n > have) {
                     newest = n;
                     found.run();
                 }
-            } catch (IOException | JSONException | RuntimeException e) {
+                if (loud) say(c, n > have ? "Version 1." + n + " ist da. Tippe oben auf Aktualisieren." : "Du hast die neuste Version.");
+            } catch (IOException | RuntimeException e) {
                 checked = 0; // Ohne Netz beim nächsten Öffnen nochmals schauen.
+                if (loud) say(c, "Die Suche hat nicht geklappt. Prüfe dein Internet.");
             }
         });
+    }
+
+    /** GitHub leitet "latest" auf die Seite der neusten Version weiter, zum Beispiel .../tag/v1.12 */
+    private static int latest() throws IOException {
+        HttpURLConnection http = (HttpURLConnection) new URL("https://github.com/" + REPO + "/releases/latest").openConnection();
+        try {
+            http.setInstanceFollowRedirects(false);
+            http.setUseCaches(false);
+            http.setConnectTimeout(15_000);
+            http.setReadTimeout(15_000);
+            http.setRequestProperty("User-Agent", "Merkliste");
+            String target = http.getResponseCode() / 100 == 3 ? http.getHeaderField("Location") : null;
+            int n = target == null ? 0 : number(target.substring(target.lastIndexOf('/') + 1));
+            if (n == 0) throw new IOException("keine Version");
+            return n;
+        } finally {
+            http.disconnect();
+        }
     }
 
     static void install(Context context) {
