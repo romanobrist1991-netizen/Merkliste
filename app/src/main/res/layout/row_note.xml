@@ -1,11 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
-<TextView xmlns:android="http://schemas.android.com/apk/res/android"
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="56dp"
+    android:paddingStart="12dp"
+    android:paddingEnd="12dp"
+    android:paddingTop="3dp"
+    android:paddingBottom="3dp">
+<TextView
     android:id="@+id/name"
     android:layout_width="match_parent"
-    android:layout_height="48dp"
-    android:gravity="center_vertical"
+    android:layout_height="match_parent"
     android:maxLines="1"
-    android:paddingStart="20dp"
-    android:paddingEnd="20dp"
-    android:textColor="@color/soft_on_band"
-    android:textSize="15dp" />
+    android:textColor="@color/ink"
+    android:textSize="15dp"
+    android:background="@drawable/card_done"
+    android:gravity="center"
+    android:textStyle="bold" />
+</FrameLayout>

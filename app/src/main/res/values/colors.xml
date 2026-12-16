@@ -1,15 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="ground">#EFDFB6</color>
-    <color name="ink">#2B1A0D</color>
-    <color name="soft">#65492A</color>
-    <color name="band">#17352E</color>
-    <color name="act">#17352E</color>
-    <color name="on_act">#F2C14B</color>
-    <color name="on_band">#FFF6DC</color>
-    <color name="soft_on_band">#C2CFC0</color>
-    <color name="late_on_band">#FFB9AD</color>
-    <color name="gold">#F2C14B</color>
-    <color name="on_gold">#17352E</color>
-    <color name="icon_ground">#17352E</color>
+    <color name="ground">#08191D</color>
+    <color name="sky">#0A2A33</color>
+    <color name="ink">#FDF4DD</color>
+    <color name="soft">#A5BCBA</color>
+    <color name="late">#FF9D87</color>
+    <color name="gold">#FFC857</color>
+    <color name="on_gold">#1D1A0C</color>
+    <color name="icon_ground">#14505A</color>
 </resources>

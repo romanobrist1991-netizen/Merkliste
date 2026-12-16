@@ -1,0 +1,16 @@
+import scene
+from playwright.sync_api import sync_playwright
+from PIL import Image,ImageDraw
+def W(w,h,open_,done,soon,p):
+    ic='<i class=r></i>';ok='<i class="r o">✓</i>'
+    return f'''<div class=w style="width:{w}px;height:{h}px;--p:{p}">{scene.svg().replace("xMidYMin","xMidYMid").replace('id="','id="w%d'%h).replace('url(#','url(#w%d'%h)}<div class=sh></div><div class=c><div class=h><div><b>Heute</b><small>Mittwoch, 16. Dezember</small></div><u>+</u></div><div class=t>{''.join(f'<div class=k>{ic}<span><b>{a}</b><small>{b}</small></span></div>' for a,b in open_)}{''.join(f'<div class="k d">{ok}<span>{a}</span></div>' for a in done)}</div>{'<div class=s><b>Demnächst</b>'+''.join(f'<p><span>{a}</span><em>{b}</em></p>' for a,b in soon)+'</div>' if soon else ''}</div></div>'''
+css='''body{margin:0;padding:24px;background:linear-gradient(160deg,#2b4a4c,#6fa7a3 55%,#101c1e);font:15px Roboto,sans-serif;color:#fdf4dd;display:flex;gap:24px;align-items:flex-start}.w{position:relative;border-radius:28px;overflow:hidden;flex:none}.scene{position:absolute;width:100%;height:100%}.dawn{opacity:var(--p)}.stars{opacity:calc(1 - var(--p))}.sun{transform:translateY(calc((1 - var(--p))*93px))}.sh{position:absolute;inset:0;background:linear-gradient(#0a2a33b3,#0a2a3300 26%,#08191d80)}.c{position:absolute;inset:0;display:flex;flex-direction:column}.h{height:72px;display:flex;align-items:center;padding:0 14px 0 20px}.h div{flex:1}.h b{display:block;font-size:30px;font-weight:900;line-height:1}.h small{font-size:14px;font-weight:700}.h u{width:48px;height:48px;border-radius:50%;background:linear-gradient(135deg,#ffe6a6,#ffc857,#f2a93b);color:#1d1a0c;font:500 38px/46px Roboto,sans-serif;text-align:center;text-decoration:none}.t{flex:1;display:flex;flex-direction:column;justify-content:flex-end;margin-bottom:6px}.k{height:50px;margin:3px 12px;border-radius:18px;background:linear-gradient(#1b3d46f0,#132d34f0);box-shadow:inset 0 0 0 1px #ffffff24;display:flex;align-items:center}.k b{display:block;font-size:16px}.k small{color:#a5bcba;font-size:13px}.k.d{background:#0f252bd9;color:#a5bcba;box-shadow:none}.r{width:22px;height:22px;box-sizing:border-box;border:2.6px solid #ffc857;border-radius:50%;margin:0 14px;font:900 14px/18px sans-serif;text-align:center;color:#1d1a0c}.o{background:#ffc857}.s{padding:0 20px 10px}.s>b{display:block;line-height:30px}.s p{margin:0;height:30px;display:flex;align-items:center}.s span{flex:1}.s em{color:#ffc857;font-style:normal;font-weight:700;font-size:14px}'''
+a=W(374,418,[('Wäsche / Küche',''),('Abfall','22:00')],[],[('Joggen','Morgen'),('Training','Freitag')],0)
+b=W(374,418,[],['Wäsche / Küche','Abfall'],[('Joggen','Morgen'),('Training','Freitag')],1)
+c=W(374,204,[('Wäsche / Küche',''),('Abfall','22:00')],[],[],0)
+with sync_playwright() as p:
+    g=p.chromium.launch().new_page(viewport={'width':1218,'height':466},device_scale_factor=2);g.set_content(f'<style>{css}</style>{a}{b}{c}');g.screenshot(path='w.png')
+S=[Image.open(f'a{i}.png').convert('RGB').resize((480,1039)) for i in (1,3,4,2)]
+o=Image.new('RGB',(2040,1039+780+60),'#030c0f')
+for i,x in enumerate(S):o.paste(x,(24+i*504,20))
+w=Image.open('w.png').convert('RGB');w=w.resize((2040,round(2040*w.height/w.width)));o.paste(w,(0,1080));o.save('/home/claude/Neues-Design.png')

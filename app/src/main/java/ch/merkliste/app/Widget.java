@@ -78,24 +78,20 @@ public final class Widget extends AppWidgetProvider {
         done.sort(order);
         soon.sort(order);
 
-        // Höhen in dp: Kopf 56, Zeile 48, heller Teil 34 + 28 pro Zeile, Knopf 60
-        boolean button = height >= 250;
-        int rest = height - 56 - 8 - (button ? 60 : 0);
-        int below = height < 170 || soon.isEmpty() ? 0 : Math.min(soon.size(), height < 250 ? 1 : height < 400 ? 2 : 4);
-        while (below > 0 && rest - 34 - 28 * below < 48 * Math.max(1, Math.min(open.size(), 3))) below--;
-        if (below > 0) rest -= 34 + 28 * below;
-        int lines = Math.max(1, rest / 48);
+        // Höhen in dp: Kopf 72, Zeile 56, "Demnächst" 40 + 30 pro Zeile
+        int rest = height - 72 - 6;
+        int below = height < 200 ? 0 : Math.min(soon.size(), height < 320 ? 1 : height < 430 ? 2 : 4);
+        while (below > 0 && rest - 40 - 30 * below < 56 * Math.max(1, Math.min(open.size(), 3))) below--;
+        if (below > 0) rest -= 40 + 30 * below;
+        int lines = Math.max(1, rest / 56);
 
         RemoteViews v = new RemoteViews(c.getPackageName(), R.layout.widget);
-        v.setTextViewText(R.id.date, LocalDate.now().format(DateTimeFormatter.ofPattern("EE d. MMM", CH)));
+        v.setTextViewText(R.id.date, LocalDate.now().format(DateTimeFormatter.ofPattern("EEEE, d. MMMM", CH)));
         v.setOnClickPendingIntent(R.id.head, open(c, "app", ""));
         v.setOnClickPendingIntent(R.id.plus, open(c, "new", ""));
-        v.setOnClickPendingIntent(R.id.add, open(c, "new", ""));
-        v.setViewVisibility(R.id.plus, button ? View.GONE : View.VISIBLE);
-        v.setViewVisibility(R.id.date, button ? View.VISIBLE : View.GONE);
-        v.setViewVisibility(R.id.add, button ? View.VISIBLE : View.GONE);
-        v.setViewVisibility(R.id.below, below > 0 || button ? View.VISIBLE : View.GONE);
-        v.setViewVisibility(R.id.soonTitle, below > 0 ? View.VISIBLE : View.GONE);
+        v.setViewVisibility(R.id.below, below > 0 ? View.VISIBLE : View.GONE);
+        // Ist alles erledigt, geht die Sonne auf.
+        v.setImageViewResource(R.id.scene, open.isEmpty() ? R.drawable.scene_dawn : R.drawable.scene_day);
 
         v.removeAllViews(R.id.today);
         List<JSONObject> list = new ArrayList<>(open);
@@ -105,7 +101,7 @@ public final class Widget extends AppWidgetProvider {
         for (int i = 0; i < shown; i++) v.addView(R.id.today, row(c, list.get(i), today, i >= open.size()));
         if (cut || list.isEmpty()) {
             RemoteViews note = new RemoteViews(c.getPackageName(), R.layout.row_note);
-            note.setTextViewText(R.id.name, cut ? "Noch mehr in der App" : "Heute ist nichts geplant");
+            note.setTextViewText(R.id.name, cut ? "Noch mehr in der App" : "Heute hast du frei");
             note.setOnClickPendingIntent(R.id.name, open(c, "app", ""));
             v.addView(R.id.today, note);
         }

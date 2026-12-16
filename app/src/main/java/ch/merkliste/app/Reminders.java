@@ -84,7 +84,7 @@ final class Reminders {
         }
         Notification.Builder b = new Notification.Builder(c, CHANNEL)
                 .setSmallIcon(R.drawable.ic_check)
-                .setColor(c.getColor(R.color.band))
+                .setColor(c.getColor(R.color.sky))
                 .setContentTitle(t.optString("name"))
                 .setContentText(info)
                 .setCategory(Notification.CATEGORY_REMINDER)
